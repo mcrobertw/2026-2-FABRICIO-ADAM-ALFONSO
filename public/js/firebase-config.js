@@ -1,11 +1,11 @@
 // ── 1. CREDENCIALES (Firebase Console → Configuración → Tus apps → SDK) ──
 const firebaseConfig = {
-  apiKey:            "PEGA_AQUI_TU_API_KEY",
-  authDomain:        "TU-PROYECTO.firebaseapp.com",
-  projectId:         "TU-PROYECTO-ID-AQUI",
-  storageBucket:     "TU-PROYECTO.appspot.com",
-  messagingSenderId: "000000000000",
-  appId:             "1:000000000000:web:XXXXXXXXXX"
+  apiKey: "AIzaSyDMsPqmCey086CmX3lz4twxjD5Yx2mks0I",
+  authDomain: "agromarket5.firebaseapp.com",
+  projectId: "agromarket5",
+  storageBucket: "agromarket5.firebasestorage.app",
+  messagingSenderId: "1049022447191",
+  appId: "1:1049022447191:web:a65dd65313a62eea8cad12"
 };
 
 // ── 2. INICIALIZAR (una sola vez) ──
@@ -21,4 +21,4 @@ const DOMINIO_ULEAM = "@uleam.edu.ec";
 
 // Firebase Storage exige plan Blaze en proyectos nuevos. Alternativa gratis:
 // Cloudinary → Settings → Upload → Upload presets → "Unsigned". Rellena y listo.
-const CLOUDINARY = { cloud: "", preset: "" };
+const CLOUDINARY = { cloud: "pqgvzuia", preset: "agromarket5" };
