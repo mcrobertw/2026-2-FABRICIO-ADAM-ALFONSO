@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function logueado() { return request.auth != null; }
+    function rol() { return get(/databases/$(database)/documents/usuarios/$(request.auth.uid)).data.rol; }
+    function esAdmin() { return logueado() && rol() == 'administrador'; }
+
+    match /usuarios/{uid} {
+      allow read: if logueado() && (request.auth.uid == uid || esAdmin());
+      allow create: if (request.auth.uid == uid && request.resource.data.rol == 'cliente') || esAdmin();
+      allow update, delete: if esAdmin();
+    }
+
+    match /productos/{id}        { allow read: if logueado(); allow write: if esAdmin(); }
+    match /categorias/{id}       { allow read: if logueado(); allow write: if esAdmin(); }
+    match /zonas_delivery/{id}   { allow read: if logueado(); allow write: if esAdmin(); }
+
+    // Bitácora: solo se agrega, nunca se edita ni se borra
+    match /movimientos_stock/{id} {
+      allow read, create: if esAdmin();
+      allow update, delete: if false;
+    }
+
+    match /pedidos/{id} {
+      allow read: if logueado() && (esAdmin()
+                   || resource.data.cliente_id == request.auth.uid
+                   || resource.data.repartidor_id == request.auth.uid);
+      allow create: if logueado()
+                    && request.resource.data.cliente_id == request.auth.uid
+                    && request.resource.data.estado == 'pendiente';
+      allow update: if esAdmin()
+        // el cliente solo puede cancelar su pedido pendiente
+        || (resource.data.cliente_id == request.auth.uid
+            && resource.data.estado == 'pendiente'
+            && request.resource.data.estado == 'cancelado'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','historial','updated_at']))
+        // el repartidor solo toca estado, historial y tiempo estimado de SUS pedidos
+        || (resource.data.repartidor_id == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado','historial','updated_at','tiempo_estimado']));
+      allow delete: if false;
+    }
+  }
+}

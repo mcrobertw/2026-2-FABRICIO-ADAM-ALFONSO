@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Usuarios · Agro Market ULEAM</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="/css/style.css" rel="stylesheet"></head><body>
+<div id="nav"></div>
+<main class="container py-4">
+
+<h4>👥 Usuarios</h4><div class="card mb-4"><div class="card-body"><div class="row g-2">
+<div class="col-md-3"><input id="u-nombre" class="form-control" placeholder="Nombre"></div><div class="col-md-3"><input id="u-apellido" class="form-control" placeholder="Apellido"></div>
+<div class="col-md-6"><input id="u-correo" type="email" class="form-control" placeholder="correo@uleam.edu.ec"></div>
+<div class="col-md-3"><select id="u-rol" class="form-select"><option value="repartidor">Repartidor</option><option value="cliente">Cliente</option><option value="administrador">Administrador</option></select></div>
+<div class="col-md-3"><input id="u-clave" class="form-control" placeholder="Contraseña temporal"></div>
+<div class="col-md-3"><button class="btn btn-success" onclick="crear()">+ Nuevo usuario</button></div></div></div></div>
+<table class="table bg-white"><thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Activo</th><th></th></tr></thead><tbody id="lista"></tbody></table>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="/js/firebase-config.js"></script><script src="/js/modelos.js"></script><script src="/js/db.js"></script><script src="/js/auth.js"></script>
+<script>
+async function iniciarPagina() { cargar(); }
+async function cargar() {
+  const l = (await listarUsuarios()).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  document.getElementById("lista").innerHTML = l.map((u) => `<tr><td>${esc(u.nombre)} ${esc(u.apellido)}</td><td>${esc(u.correo)}</td><td>${esc(u.rol)}</td><td>${u.activo !== false ? "Sí" : "No"}</td>
+  <td><button class="btn btn-sm btn-outline-secondary" onclick="alternar('${u.id}', ${u.activo !== false})">${u.activo !== false ? "Desactivar" : "Activar"}</button></td></tr>`).join("");
+}
+async function crear() {
+  try {
+    const correo = document.getElementById("u-correo").value.trim().toLowerCase();
+    if (!correo.endsWith(DOMINIO_ULEAM)) throw new Error("Solo correos " + DOMINIO_ULEAM);
+    await crearUsuarioConRol({ nombre: document.getElementById("u-nombre").value.trim(), apellido: document.getElementById("u-apellido").value.trim(), correo, rol: document.getElementById("u-rol").value, password: document.getElementById("u-clave").value });
+    mostrarToast("Usuario creado"); cargar();
+  } catch (e) { mostrarToast(e.message, "danger"); }
+}
+async function alternar(id, activo) { if (id === auth.currentUser.uid) return mostrarToast("No puedes desactivarte", "warning"); await db.collection("usuarios").doc(id).update({ activo: !activo }); cargar(); }
+protegerPagina(["administrador"]);
+</script></body></html>

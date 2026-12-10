@@ -1,0 +1,6 @@
+body{background:#f4f8f2}
+.navbar{background:#1b5e20}
+.producto-img{height:140px;object-fit:cover}
+.producto-emoji{height:140px;display:flex;align-items:center;justify-content:center;font-size:3.5rem;background:#e8f5e9}
+#toasts{position:fixed;top:70px;right:15px;z-index:2000;width:300px}
+.estado{font-size:.8rem}

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo · Agro Market ULEAM</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="/css/style.css" rel="stylesheet"></head><body>
+<div id="nav"></div>
+<main class="container py-4">
+
+<div class="row g-2 mb-3"><div class="col-md-6"><input id="f-q" class="form-control" placeholder="Buscar producto…" oninput="render()"></div>
+<div class="col-md-4"><select id="f-cat" class="form-select" onchange="render()"></select></div></div>
+<div class="row g-3" id="grid"></div>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="/js/firebase-config.js"></script><script src="/js/modelos.js"></script><script src="/js/db.js"></script><script src="/js/auth.js"></script>
+<script>
+let productos = [];
+async function iniciarPagina() {
+  const cats = await listarCategorias();
+  document.getElementById("f-cat").innerHTML = '<option value="">Todas las categorías</option>' + cats.map((c) => `<option value="${c.id}">${esc(c.nombre)}</option>`).join("");
+  db.collection("productos").onSnapshot((s) => { productos = s.docs.map((d) => ({ id: d.id, ...d.data() })); render(); }); // stock en tiempo real
+}
+function render() {
+  const q = document.getElementById("f-q").value.toLowerCase(), cat = document.getElementById("f-cat").value;
+  const lista = productos.filter((p) => p.activo !== false && (!cat || p.categoria_id === cat) && p.nombre.toLowerCase().includes(q)).sort((a, b) => a.nombre.localeCompare(b.nombre));
+  document.getElementById("grid").innerHTML = lista.map((p) => `
+    <div class="col-6 col-md-4 col-lg-3"><div class="card h-100 shadow-sm">
+      ${p.imagen_url ? `<img src="${esc(p.imagen_url)}" class="card-img-top producto-img">` : '<div class="producto-emoji">🥬</div>'}
+      <div class="card-body d-flex flex-column"><h6>${esc(p.nombre)}</h6>
+        <div class="text-success fw-bold">${fmt(p.precio)} / ${esc(p.unidad)}</div>
+        <small class="text-muted mb-2">Stock: ${p.stock_actual}</small>
+        ${p.stock_actual > 0 ? `<div class="input-group mt-auto"><input type="number" min="1" max="${p.stock_actual}" value="1" id="q-${p.id}" class="form-control"><button class="btn btn-success" onclick="agregar('${p.id}')">🛒</button></div>` : '<span class="badge bg-secondary mt-auto">Agotado</span>'}
+      </div></div></div>`).join("") || '<p class="text-muted">No hay productos.</p>';
+}
+function agregar(id) {
+  const p = productos.find((x) => x.id === id), cant = parseInt(document.getElementById("q-" + id).value) || 1;
+  const carrito = obtenerCarrito(), item = carrito.find((i) => i.id === id);
+  const total = Math.min((item ? item.cantidad : 0) + cant, p.stock_actual);
+  if (item) item.cantidad = total; else carrito.push({ id, nombre: p.nombre, precio: p.precio, unidad: p.unidad, cantidad: total });
+  guardarCarrito(carrito); mostrarToast(p.nombre + " agregado al carrito");
+}
+protegerPagina(["cliente", "administrador"]);
+</script></body></html>
